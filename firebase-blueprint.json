@@ -1,0 +1,72 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile data",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "photoURL": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "ProgressEntry": {
+      "title": "Progress Entry",
+      "description": "A single solved question/topic record",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "subCategory": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "completedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["itemId", "category", "title", "completedAt"]
+    },
+    "UserSettings": {
+      "title": "User Settings",
+      "description": "User's customized settings such as difficulties",
+      "type": "object"
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": {
+        "$ref": "User"
+      },
+      "description": "User profiles"
+    },
+    "users/{userId}/settings/{settingId}": {
+      "schema": {
+        "$ref": "UserSettings"
+      },
+      "description": "User's customized settings documents"
+    },
+    "users/{userId}/progress/{itemId}": {
+      "schema": {
+        "$ref": "ProgressEntry"
+      },
+      "description": "User's completed topics/questions"
+    }
+  }
+}

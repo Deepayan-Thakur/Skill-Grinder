@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { 
+      allow read, write: if false; 
+    }
+
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return request.auth.uid == userId; }
+
+    function isValidId(id) { 
+        return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function isValidUser(data) {
+        return data.keys().hasAll(['email', 'createdAt']) && data.keys().size() >= 2 && data.keys().size() <= 4
+            && data.email is string && data.email.size() <= 200
+            && data.createdAt is number
+            && data.get('displayName', '') is string
+            && data.get('photoURL', '') is string;
+    }
+    
+    function isValidProgress(data) {
+        return data.keys().hasAll(['itemId', 'category', 'title', 'completedAt']) && data.keys().size() >= 4 && data.keys().size() <= 5
+            && data.itemId is string && data.itemId.size() <= 200
+            && data.category is string && data.category.size() <= 100
+            && data.title is string && data.title.size() <= 300
+            && data.completedAt is number
+            && data.get('subCategory', '') is string;
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidUser(request.resource.data);
+      allow update: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidUser(request.resource.data)
+                    // limit updates to just display fields, prevent createdAt modification
+                    && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow read, list: if isSignedIn() && isOwner(userId);
+      allow create, update: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidId(settingId);
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidId(settingId);
+    }
+
+    match /users/{userId}/progress/{itemId} {
+      allow read, list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidId(itemId) && isValidProgress(request.resource.data) && request.resource.data.itemId == itemId;
+      allow update: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidId(itemId) && isValidProgress(request.resource.data) && request.resource.data.itemId == itemId
+                    // prevent modifying the item itself, maybe only updating the completedAt timestamp if they re-do it
+                    && request.resource.data.itemId == resource.data.itemId;
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidId(itemId);
+    }
+  }
+}
